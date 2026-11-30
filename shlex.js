@@ -101,14 +101,19 @@ class Shlexer {
         'u([0-9a-fA-F]{1,4})': (x) => String.fromCharCode(parseInt(x, 16)),
         'U([0-9a-fA-F]{1,8})': (x) => {
           const codePoint = parseInt(x, 16)
-          if (codePoint > 0x10ffff) { return String.fromCharCode(codePoint) }
+          // Bash writes these as invalid UTF-8 bytes, which a JS string
+          // cannot hold. Use the replacement character instead.
+          if (codePoint > 0x10ffff) { return '\ufffd' }
           return String.fromCodePoint(codePoint)
         },
 
         // Control characters
         // https://en.wikipedia.org/wiki/Control_character#How_control_characters_map_to_keyboards
-        'c(.)': (x) => {
-          if (x === '?') {
+        // Like bash, \c\\ is one control-backslash, and \c can take a newline
+        'c(\\\\\\\\|[\\s\\S])': (x) => {
+          if (x === '\\\\') {
+            return '\x1c'
+          } else if (x === '?') {
             return '\x7f'
           } else if (x === '@') {
             return '\x00'
