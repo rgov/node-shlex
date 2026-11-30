@@ -101,14 +101,19 @@ class Shlexer {
         'u([0-9a-fA-F]{1,4})': (x) => String.fromCharCode(parseInt(x, 16)),
         'U([0-9a-fA-F]{1,8})': (x) => {
           const codePoint = parseInt(x, 16)
-          if (codePoint > 0x10ffff) { return String.fromCharCode(codePoint) }
+          // Bash writes these as invalid UTF-8 bytes, which a JS string
+          // cannot hold. Use the replacement character instead.
+          if (codePoint > 0x10ffff) { return '\ufffd' }
           return String.fromCodePoint(codePoint)
         },
 
         // Control characters
         // https://en.wikipedia.org/wiki/Control_character#How_control_characters_map_to_keyboards
-        'c(.)': (x) => {
-          if (x === '?') {
+        // Like bash, \c\\ is one control-backslash, and \c can take a newline
+        'c(\\\\\\\\|[\\s\\S])': (x) => {
+          if (x === '\\\\') {
+            return '\x1c'
+          } else if (x === '?') {
             return '\x7f'
           } else if (x === '@') {
             return '\x00'
@@ -178,9 +183,9 @@ class Shlexer {
 
       // We were in an escape sequence, complete it
       if (escaped) {
-        if (char === '\n') {
+        if (char === '\n' && inDollarQuote !== '\'') {
           // An escaped newline just means to continue the command on the next
-          // line. We just need to ignore it.
+          // line. We just need to ignore it. ANSI C strings keep it as is.
         } else if (inQuote) {
           // If we are in a quote, just accumulate the whole escape sequence,
           // as we will interpret escape sequences later.

@@ -105,6 +105,12 @@ describe('shlex.split()', () => {
     ['$\'\\cA\'', '\x01'], // control-A character, same as above
     ['$\'\\c@\'', '\x00'], // control-@ character: null
     ['$\'\\c?\'', '\x7f'], // control-? character: del
+    ['$\'\\c\\\\\'', '\x1c'], // control-backslash takes both backslashes
+    ['$\'\\c\\\\x\'', '\x1cx'],
+    ['$\'\\c\\a\'', '\x1ca'], // a single backslash after \c is control-backslash too
+    ['$\'\\c\n\'', '\n'], // control-newline is a newline
+    ['$\'\\U00110000\'', '\ufffd'], // above U+10FFFF: replacement character
+    ['$\'a\\\nb\'', 'a\\\nb'], // backslash-newline is kept, not a line continuation
     ['$\'\\\\x30\'', '\\x30'],
     ['x$\'y\'z', 'xyz'],
     ['"x"$\'y\'"z"', 'xyz'],
